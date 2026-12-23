@@ -9,6 +9,7 @@ All figures are invented samples. The site shows "샘플 데이터" until `sampl
 | `index.html` | The website. Double-click to open; works offline |
 | `content.js` | All text and numbers. The only file the marketer edits |
 | `app.js`, `app.css` | Page layouts and the theme |
+| `fx.js` | All motion. The site still works if this file is removed |
 | `art.js` | Placeholder ad drawings, used until real thumbnails are added |
 | `archive-v1/` | The earlier slide version with three designs |
 
@@ -47,6 +48,13 @@ From the [Mobbin marketing dashboard screens](https://mobbin.com/explore/web/scr
 | Ranked list with a highlighted leader (Customer.io) | 채널 |
 
 Differences on purpose: no search box, bell or settings, because a report does not need them. APR's circle appears on the hero and the goal gauges.
+
+## Motion
+
+Each tab moves in a way that fits its data: numbers count up, lines draw, bars grow, and choosing something new animates from the old value to the new one. On 월별 추이, drag across the chart to move through the months.
+
+- Motion is skipped for people who turn on "reduce motion", and in PDFs.
+- The travelling dots on 구매 여정 are an illustration. They do not match the real conversion rates.
 
 ## Theme rules
 

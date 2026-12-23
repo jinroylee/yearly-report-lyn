@@ -42,24 +42,28 @@ const P = {
     html(p) { const T = { revenue: ["광고 매출", sum(M.revenue).toFixed(1) + "억"], spend: ["광고비", sum(M.spend).toFixed(1) + "억"], roas: ["ROAS", roas(sum(M.revenue), sum(M.spend)) + "%"] };
       return `${head(p)}<div class="card explore"><div class="tabs" role="group" aria-label="지표">${Object.entries(T).map(([k, [l, v]]) => `<button data-metric="${k}" aria-pressed="${st.metric === k}"><span>${l}</span><strong>${v}</strong></button>`).join("")}</div>
       <div class="tools"><div class="seg" role="group" aria-label="기간">${[["all", "연간"], ["h1", "상반기"], ["h2", "하반기"]].map(([k, l]) => `<button data-range="${k}" aria-pressed="${st.range === k}">${l}</button>`).join("")}</div><label class="switch"><input id="was" type="checkbox" ${st.was ? "checked" : ""}><i></i>2025년과 비교</label></div><div class="plot"></div></div><div class="month" aria-live="polite"></div>`; },
-    after(v) {
+    after(v) { let shown = st.month;
       const draw = () => { const [now, was, u] = this.data(), box = $(".plot", v), a = st.range === "h2" ? 6 : 0, b = st.range === "h1" ? 6 : 12, n = b - a, w = Math.max(box.clientWidth, 300), h = 380, l = 52, r = 24, t = 34, bt = 38;
         const raw = Math.max(...now, ...was), step = st.metric === "roas" ? 200 : raw > 15 ? 10 : 2, max = Math.ceil(raw * 1.06 / step) * step, X = i => l + (w - l - r) * (i - a) / (n - 1), Y = q => t + (h - t - bt) * (1 - q / max);
         const line = d => "M" + d.slice(a, b).map((q, i) => `${X(i + a).toFixed(1)} ${Y(q).toFixed(1)}`).join("L");
         let o = ""; for (let q = 0; q <= max; q += step) o += `<path d="M${l} ${Y(q)}H${w - r}" stroke="var(--line)"/><text x="${l - 12}" y="${Y(q) + 5}" text-anchor="end">${q}</text>`;
         o += `<text x="0" y="14">${u === "억" ? "억원" : "%"}</text>`; for (let i = a; i < b; i++) o += `<text x="${X(i)}" y="${h - 8}" text-anchor="middle" class="${i === st.month ? "sel" : ""}">${i + 1}${w < 520 && n > 6 ? "" : "월"}</text>`;
-        o += `<path d="${line(now)}L${X(b - 1)} ${Y(0)}L${X(a)} ${Y(0)}Z" fill="var(--red)" opacity=".07"/>`;
-        if (st.was) o += `<path d="${line(was)}" fill="none" stroke="var(--ctx)" stroke-width="2.5"/>`;
-        o += `<path d="${line(now)}" fill="none" stroke="var(--red)" stroke-width="3.5" stroke-linejoin="round"/>`;
-        const m = st.month; if (m >= a && m < b) o += `<path d="M${X(m)} ${t - 8}V${Y(0)}" stroke="var(--ink)"/><circle cx="${X(m)}" cy="${Y(now[m])}" r="7" fill="var(--red)" stroke="#fff" stroke-width="3"/>${st.was ? `<circle cx="${X(m)}" cy="${Y(was[m])}" r="6" fill="var(--ctx)" stroke="#fff" stroke-width="3"/>` : ""}`;
+        o += `<path d="${line(now)}L${X(b - 1)} ${Y(0)}L${X(a)} ${Y(0)}Z" class="ar" fill="var(--red)" opacity=".07"/>`;
+        if (st.was) o += `<path class="ln" data-s="was" d="${line(was)}" fill="none" stroke="var(--ctx)" stroke-width="2.5"/>`;
+        o += `<path class="ln" data-s="now" d="${line(now)}" fill="none" stroke="var(--red)" stroke-width="3.5" stroke-linejoin="round"/>`;
+        const m = st.month; if (m >= a && m < b) o += `<path class="mk" d="M${X(m)} ${t - 8}V${Y(0)}" stroke="var(--ink)"/><circle class="mk" data-s="now" data-i="${m - a}" cx="${X(m)}" cy="${Y(now[m])}" r="7" fill="var(--red)" stroke="#fff" stroke-width="3"/>${st.was ? `<circle class="mk" data-s="was" data-i="${m - a}" cx="${X(m)}" cy="${Y(was[m])}" r="6" fill="var(--ctx)" stroke="#fff" stroke-width="3"/>` : ""}`;
         const bw = (w - l - r) / (n - 1); for (let i = a; i < b; i++) o += `<rect data-m="${i}" data-tip="${i + 1}월 ${now[i]}${u}${st.was ? ` · 2025년 ${was[i]}${u}` : ""}" x="${X(i) - bw / 2}" y="0" width="${bw}" height="${h}" fill="transparent"/>`;
-        box.innerHTML = `<p class="key"><i style="background:var(--red)"></i>2026년${st.was ? `<i style="background:var(--ctx)"></i>2025년` : ""}</p><svg viewBox="0 0 ${w} ${h}" role="img" aria-label="월별 추이">${o}</svg>`;
+        box.innerHTML = `<p class="key"><i style="background:var(--red)"></i>2026년${st.was ? `<i style="background:var(--ctx)"></i>2025년` : ""}</p><svg viewBox="0 0 ${w} ${h}" data-base="${Y(0)}" role="img" aria-label="월별 추이">${o}</svg>`;
+        const pts = d => d.slice(a, b).map((q, i) => [X(i + a), Y(q)]); window.FX?.chart($("svg", box), pts(now), pts(was)); const pre = $$(".month dd", v).map(e => window.FX?.val(e.textContent));
         const R0 = M.revenue[m], S0 = M.spend[m], g = roas(R0, M.revenueWas[m]) - 100;
-        $(".month", v).innerHTML = `<div class="mnav"><button data-step="-1" aria-label="이전 달" ${m === a ? "disabled" : ""}>←</button><h2>${m + 1}월</h2><button data-step="1" aria-label="다음 달" ${m === b - 1 ? "disabled" : ""}>→</button></div><dl><div><dt>매출<dd>${R0}억</div><div><dt>광고비<dd>${S0}억</div><div><dt>ROAS<dd>${roas(R0, S0)}%</div><div><dt>매출, 전년 대비<dd>${sign(g)}%</div></dl><p>${esc(M.notes[m + 1] || "특별한 행사 없이 운영한 달이다.")}</p>`; };
+        $(".month", v).innerHTML = `<div class="mnav"><button data-step="-1" aria-label="이전 달" ${m === a ? "disabled" : ""}>←</button><h2>${m + 1}월</h2><button data-step="1" aria-label="다음 달" ${m === b - 1 ? "disabled" : ""}>→</button></div><dl><div><dt>매출<dd>${R0}억</div><div><dt>광고비<dd>${S0}억</div><div><dt>ROAS<dd>${roas(R0, S0)}%</div><div><dt>매출, 전년 대비<dd>${sign(g)}%</div></dl><p>${esc(M.notes[m + 1] || "특별한 행사 없이 운영한 달이다.")}</p>`;
+        if (pre.length && m !== shown) $$(".month dd", v).forEach((e, i) => window.FX?.count(e, { from: pre[i], dur: 380 })); shown = m; };
       draw(); this.redraw = draw;
       v.onclick = e => { const b = e.target.closest("button"), c = e.target.closest("[data-m]"); if (c) { st.month = +c.dataset.m; return draw(); } if (!b) return;
         if (b.dataset.metric) st.metric = b.dataset.metric; else if (b.dataset.range) { st.range = b.dataset.range; if (st.range === "h1" && st.month > 5) st.month = 5; if (st.range === "h2" && st.month < 6) st.month = 10; } else if (b.dataset.step) { st.month += +b.dataset.step; draw(); return ($(`[data-step="${b.dataset.step}"]:not(:disabled)`, v) || $("[data-step]:not(:disabled)", v)).focus(); } else return;
         $$("[data-metric]", v).forEach(x => x.setAttribute("aria-pressed", x.dataset.metric === st.metric)); $$("[data-range]", v).forEach(x => x.setAttribute("aria-pressed", x.dataset.range === st.range)); draw(); };
+      // 마우스로 누른 채 끌면 달이 따라 바뀐다
+      $(".plot", v).onpointermove = e => { const c = e.pointerType === "mouse" && e.buttons === 1 && e.target.closest("[data-m]"); if (c && +c.dataset.m !== st.month) { st.month = +c.dataset.m; draw(); } };
       $("#was", v).onchange = e => { st.was = e.target.checked; draw(); }; } },
 
   /* 4. 목록 + 상세 */
@@ -112,7 +116,8 @@ const P = {
 
   /* 12. 펼침 목록 */
   lessons: { layout: "펼침 목록", wire: [[0,0,120,40,2],[0,44,120,16],[0,64,120,16]],
-    html: p => `${head(p)}<div class="acc">${R.lessons.map((l, i) => `<details name="lesson" ${i === st.lesson ? "open" : ""}><summary><h2>${esc(l.name)}</h2><p><span>기대 ${esc(l.want)}</span><strong>${esc(l.got)}</strong></p></summary><div><section><h3>원인</h3><p>${esc(l.why)}</p></section><section><h3>바꾼 방식</h3><p>${esc(l.fix)}</p></section></div></details>`).join("")}</div>` },
+    html: p => `${head(p)}<div class="acc">${R.lessons.map((l, i) => `<details name="lesson" ${i === st.lesson ? "open" : ""}><summary><h2>${esc(l.name)}</h2><p><span>기대 ${esc(l.want)}</span><strong>${esc(l.got)}</strong></p></summary><div><section><h3>원인</h3><p>${esc(l.why)}</p></section><section><h3>바꾼 방식</h3><p>${esc(l.fix)}</p></section></div></details>`).join("")}</div>`,
+    after(v) { $$("details", v).forEach(d => d.onclick = () => { if (!d.open) setTimeout(() => d.open && window.FX?.unfold(d)); }); } },
 
   /* 13. 시뮬레이터 + 로드맵 */
   plan: { layout: "시뮬레이터 + 로드맵", wire: [[0,0,58,42],[62,0,58,42,1],[0,47,60,9,1],[0,59,120,9],[30,71,60,9]],
@@ -121,34 +126,34 @@ const P = {
       <label for="roa">목표 ROAS<output id="roao"></output></label><input id="roa" type="range" min="300" max="600" step="10" value="${st.roas}"><button class="chip" id="reset">제안 값으로 되돌리기</button></section>
       <section class="card red" aria-live="polite"><h2>예상 광고 매출</h2><strong id="rev"></strong><p id="cmp"></p></section></div>
       <section class="card road"><div class="q"><span></span>${[1, 2, 3, 4].map(q => `<b>${q}분기</b>`).join("")}</div>${L.road.map(([n, d, a, b], i) => `<div><p><b>${esc(n)}</b><span>${esc(d)}</span></p><i class="${i ? "" : "hi"}" style="grid-column:${a + 1}/${b + 2}">${a === b ? a : `${a}~${b}`}분기</i></div>`).join("")}</section>`; },
-    after(v) { const N = R.plan.now, up = () => { const r = st.budget * st.roas / 100, d = r - N.revenue; $("#budo", v).textContent = st.budget + "억"; $("#roao", v).textContent = st.roas + "%"; $("#rev", v).textContent = r.toFixed(1) + "억"; $("#cmp", v).textContent = `2026년보다 ${Math.abs(d).toFixed(1)}억 ${d >= 0 ? "많다" : "적다"}. 광고비는 ${sign(st.budget - N.budget)}억, ROAS는 ${sign(st.roas - N.roas)}%p.`; $$("input", v).forEach(i => i.style.setProperty("--p", (i.value - i.min) / (i.max - i.min) * 100 + "%")); };
+    after(v) { const N = R.plan.now, up = () => { const r = st.budget * st.roas / 100, d = r - N.revenue; $("#budo", v).textContent = st.budget + "억"; $("#roao", v).textContent = st.roas + "%"; const rv = $("#rev", v), was = window.FX?.val(rv.textContent); rv.textContent = r.toFixed(1) + "억"; if (was != null) window.FX.count(rv, { from: was, dur: 260 }); $("#cmp", v).textContent = `2026년보다 ${Math.abs(d).toFixed(1)}억 ${d >= 0 ? "많다" : "적다"}. 광고비는 ${sign(st.budget - N.budget)}억, ROAS는 ${sign(st.roas - N.roas)}%p.`; $$("input", v).forEach(i => i.style.setProperty("--p", (i.value - i.min) / (i.max - i.min) * 100 + "%")); };
       $("#bud", v).oninput = e => { st.budget = +e.target.value; up(); }; $("#roa", v).oninput = e => { st.roas = +e.target.value; up(); };
       $("#reset", v).onclick = () => { $("#bud", v).value = st.budget = R.plan.budget; $("#roa", v).value = st.roas = R.plan.roas; up(); }; up(); } }
 };
 
 function drawer(i) { const c = R.creatives[i], avg = roas(V, S), d = $("#drawer");
-  d.innerHTML = `<button class="x" data-close aria-label="닫기">✕</button><div class="shot">${thumb(c, i)}<q>${esc(c.hook)}</q></div><h2>${esc(c.name)}</h2><p>${esc(c.type)} · ${esc(c.ch)}</p><dl class="nums"><div><dt>ROAS<dd>${c.roas}%</div><div><dt>3초 시청률<dd>${c.view}%</div><div><dt>CTR<dd>${c.ctr}%</div></dl><h3>배운 점</h3><p class="n">${esc(c.note)}</p><p>전체 평균 ROAS ${avg}%보다 ${Math.abs(c.roas - avg)}%p ${c.roas >= avg ? "높다" : "낮다"}.</p>`; d.showModal(); }
+  d.innerHTML = `<button class="x" data-close aria-label="닫기">✕</button><div class="shot">${thumb(c, i)}<q>${esc(c.hook)}</q></div><h2>${esc(c.name)}</h2><p>${esc(c.type)} · ${esc(c.ch)}</p><dl class="nums"><div><dt>ROAS<dd>${c.roas}%</div><div><dt>3초 시청률<dd>${c.view}%</div><div><dt>CTR<dd>${c.ctr}%</div></dl><h3>배운 점</h3><p class="n">${esc(c.note)}</p><p>전체 평균 ROAS ${avg}%보다 ${Math.abs(c.roas - avg)}%p ${c.roas >= avg ? "높다" : "낮다"}.</p>`; d.showModal(); window.FX?.sheet(d); }
 
 /* ---------- 껍데기 ---------- */
 const view = $("#view"), ids = R.pages.map(p => p.id); let cur = "";
 const body = p => `<div class="page p-${p.id}">${P[p.id].html(p)}<span class="psmp">${esc(R.sample)}</span></div>`;
-function paint() { const p = page(cur), i = ids.indexOf(cur), nx = R.pages[i + 1], pv = R.pages[i - 1]; view.onclick = null;
-  view.innerHTML = body(p) + `<footer>${pv ? `<a href="#${pv.id}">← ${esc(pv.menu)}</a>` : "<span></span>"}<span>${esc(R.sample)}</span>${nx ? `<a class="next" href="#${nx.id}">${esc(nx.menu)} →</a>` : "<span></span>"}</footer>`; P[cur].after?.(view); }
-function go() { const id = location.hash.slice(1), first = !cur; if (id === "view") return; cur = ids.includes(id) ? id : ids[0]; paint(); scrollTo(0, 0);
-  $$("#nav a").forEach(a => a.hash === "#" + cur ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current")); $("#nav [aria-current]").scrollIntoView({ block: "nearest", inline: "center" });
+function paint(nav = false) { if (!nav) window.FX?.before(view, cur); const p = page(cur), i = ids.indexOf(cur), nx = R.pages[i + 1], pv = R.pages[i - 1]; view.onclick = null;
+  view.innerHTML = body(p) + `<footer>${pv ? `<a href="#${pv.id}">← ${esc(pv.menu)}</a>` : "<span></span>"}<span>${esc(R.sample)}</span>${nx ? `<a class="next" href="#${nx.id}">${esc(nx.menu)} →</a>` : "<span></span>"}</footer>`; P[cur].after?.(view); if (!nav) window.FX?.after(view, cur, false); }
+function go() { const id = location.hash.slice(1), first = !cur; if (id === "view") return; cur = ids.includes(id) ? id : ids[0]; paint(true); scrollTo(0, 0);
+  $$("#nav a").forEach(a => a.hash === "#" + cur ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current")); $("#nav [aria-current]").scrollIntoView({ block: "nearest", inline: "center" }); window.FX?.after(view, cur, true);
   document.title = `${page(cur).menu} | ${R.name}`; if (!first) view.focus({ preventScroll: true }); }
 $("#brand").textContent = `${R.name} ${R.year}`;
 if (R.sample) $("#brand").insertAdjacentHTML("afterend", `<span class="smp">${esc(R.sample)}</span>`);
 $("#nav").innerHTML = [...new Set(R.pages.map(p => p.group))].map(g => `<div><h2>${esc(g)}</h2>${R.pages.filter(p => p.group === g).map(p => `<a href="#${p.id}">${esc(p.menu)}</a>`).join("")}</div>`).join("");
 $("#wires").innerHTML = R.pages.map(p => `<a href="#${p.id}"><svg viewBox="-6 -6 132 92" aria-hidden="true">${P[p.id].wire.map(([x, y, w, h, k]) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${Math.min(4, h / 2, w / 2)}" fill="${["#fff", "#E6002A", "#F4ABAF"][k || 0]}"/>`).join("")}</svg><b>${esc(P[p.id].layout)}</b><span>${esc(p.menu)}</span></a>`).join("");
 $("#lt").textContent = `레이아웃 ${R.pages.length}가지`;
-$("#open-layouts").onclick = () => $("#layouts").showModal();
+$("#open-layouts").onclick = () => { $("#layouts").showModal(); window.FX?.wires($("#layouts")); };
 $$("dialog").forEach(d => d.addEventListener("click", e => { if (e.target === d || e.target.closest("[data-close]") || e.target.closest("a")) d.close(); }));
 addEventListener("hashchange", go);
 let rz; addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => P[cur].redraw && cur === "trend" && P.trend.redraw(), 80); });
 addEventListener("pointermove", e => { const m = e.target.closest?.("[data-tip]"), t = $("#tip"); t.hidden = !m; if (m) { t.textContent = m.dataset.tip; t.style.left = Math.min(e.clientX + 14, innerWidth - t.offsetWidth - 10) + "px"; t.style.top = e.clientY - 44 + "px"; } });
 // 인쇄(PDF)할 때는 모든 페이지를 차례로 펼친다
 addEventListener("beforeprint", () => { view.innerHTML = R.pages.map(body).join(""); R.pages.forEach((p, i) => P[p.id].after?.(view.children[i])); $$("details").forEach(d => { d.removeAttribute("name"); d.open = true; }); });
-addEventListener("afterprint", paint);
+addEventListener("afterprint", () => paint());
 go();
 }
