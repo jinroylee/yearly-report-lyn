@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>연간 보고서 디자인 비교</title><link rel="stylesheet" href="deck.css">
+<style>
+body{background:#fff;font-size:17px;line-height:1.6;padding:0 max(4vw,16px) 72px}
+header{padding:clamp(32px,5vw,72px) 0 clamp(24px,3vw,44px);display:flex;flex-wrap:wrap;gap:16px 64px;align-items:end;justify-content:space-between}
+header h1{font-size:clamp(32px,4vw,52px);line-height:1.15;letter-spacing:-.03em}header p{max-width:30em;color:var(--sub)}
+#pick{position:sticky;top:0;z-index:3;background:#fff;display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;padding:12px 0;border-block:1px solid var(--line);margin-bottom:28px}
+#pick button{all:unset;box-sizing:border-box;cursor:pointer;flex:none;padding:0 11px;line-height:44px;border-radius:99px;font-size:15px;color:var(--sub);font-weight:500}#pick button:hover{background:#F4F4F7}#pick .on{background:var(--ink)!important;color:#fff}#pick :focus-visible{outline:2px solid var(--red);outline-offset:-2px}
+#cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:32px}
+.thumb{display:block;color:var(--ink);text-decoration:none;box-shadow:0 0 0 1px var(--line);border-radius:6px}
+#cols article>h2{font-size:26px;letter-spacing:-.02em;margin:22px 0 4px}#cols article>p{color:var(--sub)}#cols article>ul{margin:14px 0 20px}#cols article>ul>li{padding:8px 0;border-top:1px solid var(--line)}
+.go{display:inline-block;line-height:46px;padding:0 24px;border-radius:99px;background:var(--red);color:#fff;text-decoration:none;font-weight:600}.go:focus-visible{outline:3px solid var(--ink)}
+@media(max-width:900px){#cols{grid-template-columns:minmax(0,1fr);gap:48px}}
+</style></head><body>
+<header><h1>같은 내용, 세 가지 디자인</h1><p>쪽을 고르면 세 디자인이 함께 바뀝니다. 숫자는 모두 샘플이고, 실제 내용은 content.js 한 파일에만 넣으면 됩니다.</p></header>
+<div id="pick" role="group" aria-label="비교할 쪽"></div><div id="cols"></div>
+<script src="content.js"></script><script src="deck.js"></script>
+<script>{
+const names = ["표지", "한눈에", "목표", "월별 추이", "채널 비중", "채널 효율", "퍼널", "소재", "소재 유형", "크리에이터", "캠페인", "실험", "국가", "아쉬운 점", "2027 계획"];
+const about = {
+  a: ["숫자를 가장 크게, 나머지는 비웁니다.", "경영진 보고, 지표가 많은 발표", "왼쪽 열에 맥락, 오른쪽에 차트", "PDF로 보내도 혼자 읽힘"],
+  b: ["CI의 원과 APR Red를 화면 전체에 씁니다.", "큰 무대, 전사 공유회", "색 패널에 결론, 흰 면에 근거", "멀리서도 결론이 먼저 보임"],
+  c: ["피드와 9:16 화면을 닮은 카드로 보여줍니다.", "마케팅팀 내부, 소재 중심 발표", "카드마다 한 가지 정보", "실제 광고 썸네일이 가장 돋보임"] };
+let i = 0; const pick = document.querySelector("#pick"), cols = document.querySelector("#cols");
+pick.innerHTML = names.map((n, k) => `<button data-i="${k}">${k + 1} ${n}</button>`).join("");
+cols.innerHTML = Object.keys(THEMES).map(t => `<article><a class="thumb" data-t="${t}" aria-label="${THEMES[t].name} 발표 열기"></a><h2>${t.toUpperCase()}. ${THEMES[t].name}</h2><p>${about[t][0]}</p><ul>${about[t].slice(1).map(x => `<li>${x}</li>`).join("")}</ul><a class="go" data-t="${t}">디자인 ${t.toUpperCase()}로 발표 보기</a></article>`).join("");
+function draw() {
+  cols.querySelectorAll("a").forEach(a => { a.href = `deck.html#${a.dataset.t}-${i + 1}`; if (a.classList.contains("thumb")) a.innerHTML = renderSlide(a.dataset.t, i); });
+  pick.querySelectorAll("button").forEach((b, k) => { b.classList.toggle("on", k === i); b.setAttribute("aria-pressed", k === i); }); fitThumbs();
+}
+pick.onclick = e => { const b = e.target.closest("button"); if (b) { i = +b.dataset.i; draw(); } };
+addEventListener("keydown", e => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (d) { i = (i + d + SLIDES.length) % SLIDES.length; draw(); pick.children[i].scrollIntoView({ block: "nearest", inline: "center" }); } });
+addEventListener("resize", fitThumbs); draw();
+}</script></body></html>
